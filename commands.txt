@@ -1,0 +1,8 @@
+git status - Check current branch and modified/untracked files
+git branch - Check branches and active branch
+git checkout home_work_25 - Switch to the homework branch
+git add . - Stage changes for commit
+git commit -m "..." - Save changes with a descriptive message in English
+git push - Push commits to remote repository on GitHub
+git checkout master - Switch to master branch
+git merge home_work_25 - Merge home_work_25 branch into master

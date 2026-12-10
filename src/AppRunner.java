@@ -1,5 +1,7 @@
 import enums.ActionLetter;
 import model.*;
+import payment.CardAcceptor;
+import payment.PaymentAcceptor;
 import util.UniversalArray;
 import util.UniversalArrayImpl;
 
@@ -9,7 +11,7 @@ public class AppRunner {
 
     private final UniversalArray<Product> products = new UniversalArrayImpl<>();
 
-    private final CoinAcceptor coinAcceptor;
+    private PaymentAcceptor paymentAcceptor;
 
     private static boolean isExit = false;
 
@@ -22,7 +24,7 @@ public class AppRunner {
                 new Mars(ActionLetter.F, 80),
                 new Pistachios(ActionLetter.G, 130)
         });
-        coinAcceptor = new CoinAcceptor(100);
+        paymentAcceptor = new CoinAcceptor(100);
     }
 
     public static void run() {
@@ -36,18 +38,17 @@ public class AppRunner {
         print("В автомате доступны:");
         showProducts(products);
 
-        print("Монет на сумму: " + coinAcceptor.getAmount());
+        print("Баланс: " + paymentAcceptor.getAmount());
 
         UniversalArray<Product> allowProducts = new UniversalArrayImpl<>();
         allowProducts.addAll(getAllowedProducts().toArray());
         chooseAction(allowProducts);
-
     }
 
     private UniversalArray<Product> getAllowedProducts() {
         UniversalArray<Product> allowProducts = new UniversalArrayImpl<>();
         for (int i = 0; i < products.size(); i++) {
-            if (coinAcceptor.getAmount() >= products.get(i).getPrice()) {
+            if (paymentAcceptor.getAmount() >= products.get(i).getPrice()) {
                 allowProducts.add(products.get(i));
             }
         }
@@ -56,19 +57,30 @@ public class AppRunner {
 
     private void chooseAction(UniversalArray<Product> products) {
         print(" a - Пополнить баланс");
+        print(" m - Сменить способ оплаты");
         showActions(products);
         print(" h - Выйти");
-        String action = fromConsole().substring(0, 1);
+        String input = fromConsole().trim();
+        if (input.isEmpty()) {
+            print("Недопустимый ввод. Попробуйте еще раз.");
+            chooseAction(products);
+            return;
+        }
+        String action = input.substring(0, 1);
         if ("a".equalsIgnoreCase(action)) {
-            coinAcceptor.setAmount(coinAcceptor.getAmount() + 10);
-            print("Вы пополнили баланс на 10");
+            paymentAcceptor.addFunds();
+            return;
+        }
+        if ("m".equalsIgnoreCase(action)) {
+            switchPaymentMethod();
             return;
         }
         try {
             for (int i = 0; i < products.size(); i++) {
                 if (products.get(i).getActionLetter().equals(ActionLetter.valueOf(action.toUpperCase()))) {
-                    coinAcceptor.setAmount(coinAcceptor.getAmount() - products.get(i).getPrice());
-                    print("Вы купили " + products.get(i).getName());
+                    if (paymentAcceptor.pay(products.get(i).getPrice())) {
+                        print("Вы купили " + products.get(i).getName());
+                    }
                     break;
                 }
             }
@@ -76,12 +88,21 @@ public class AppRunner {
             if ("h".equalsIgnoreCase(action)) {
                 isExit = true;
             } else {
-                print("Недопустимая буква. Попрбуйте еще раз.");
+                print("Недопустимая буква. Попробуйте еще раз.");
                 chooseAction(products);
             }
         }
+    }
 
-
+    private void switchPaymentMethod() {
+        int currentAmount = paymentAcceptor.getAmount();
+        if (paymentAcceptor instanceof CoinAcceptor) {
+            paymentAcceptor = new CardAcceptor(currentAmount);
+            print("Способ оплаты изменен на банковскую карту.");
+        } else {
+            paymentAcceptor = new CoinAcceptor(currentAmount);
+            print("Способ оплаты изменен на монетоприемник.");
+        }
     }
 
     private void showActions(UniversalArray<Product> products) {
