@@ -1,4 +1,9 @@
 package payment;
 
-public class PaymentAcceptor {
+public interface PaymentAcceptor {
+    int getAmount();
+
+    void addFunds();
+
+    boolean pay(int price);
 }

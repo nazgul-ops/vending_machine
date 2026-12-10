@@ -11,6 +11,7 @@ public enum ActionLetter {
     private String value;
 
     ActionLetter(String value) {
+
         this.value = value;
     }
 
